@@ -1,7 +1,7 @@
 name: "sync with upstream"
 
-# Keeps this fork on top of nekename/OpenDeck: fast-forwards `main` to
-# upstream's and merges it into `d200x`, the branch carrying the fork's own
+# Keeps this fork on top of nekename/OpenDeck: mirrors upstream's `main`
+# and merges it into `d200x`, the branch carrying the fork's own
 # changes, then builds it. A merge conflict fails the run (GitHub mails the
 # owner); resolve it locally on d200x with
 #   git fetch upstream && git merge upstream/main && git push
@@ -28,8 +28,9 @@ jobs:
           git remote add upstream https://github.com/nekename/OpenDeck.git
           git fetch upstream main
 
-      - name: fast-forward main
-        run: git push origin upstream/main:main
+      # `main` is a pure mirror of upstream's, which is now and then rewritten (an amended commit), so force it.
+      - name: mirror upstream's main
+        run: git push --force origin upstream/main:main
 
       - name: merge upstream into d200x
         id: merge
@@ -50,4 +51,6 @@ jobs:
         if: steps.merge.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          # With an `upstream` remote around, gh would otherwise look for the workflow there.
+          GH_REPO: ${{ github.repository }}
         run: gh workflow run build-linux.yml --ref d200x
